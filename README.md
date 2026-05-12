@@ -1,36 +1,131 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuestGen
+
+A single-page web app that generates 3 tailored interview questions for any job title using Google Gemini AI. No sign-up, no persistence — just enter a job title and get questions instantly.
+
+---
+
+## Tech Stack
+
+| Layer      | Choice                                    |
+| ---------- | ----------------------------------------- |
+| Framework  | [Next.js 16](https://nextjs.org) (App Router, fullstack) |
+| Language   | TypeScript                                |
+| AI         | Google Gemini (`gemini-2.5-flash`) via `@google/generative-ai` |
+| Styling    | Tailwind CSS v4                           |
+
+---
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- A [Google Gemini API key](https://aistudio.google.com/app/apikey)
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up environment variables
+
+Create a `.env.local` file in the project root:
+
+```bash
+GEMINI_API_KEY=your_api_key_here
+```
+
+> **Important:** `.env.local` is gitignored. Never commit your API key.
+
+### 3. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```
+/
+├── app/
+│   ├── page.tsx                      # Home page — owns all state, composes UI
+│   ├── layout.tsx                    # Root layout and metadata
+│   └── api/
+│       └── generate-questions/
+│           └── route.ts              # POST handler — validates input, calls Gemini
+├── components/
+│   ├── QuestionForm.tsx              # Controlled input with client-side validation
+│   ├── QuestionList.tsx              # Renders the 3 returned question cards
+│   └── LoadingState.tsx              # Animated skeleton shown during fetch
+├── .env.local                        # Gitignored — holds GEMINI_API_KEY
+└── README.md
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How It Works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. The user types a job title into `QuestionForm` and submits.
+2. `page.tsx` sends a `POST /api/generate-questions` request with `{ jobTitle }`.
+3. The API route validates the input, then constructs a structured prompt and calls the Gemini API.
+4. Gemini returns a JSON array of 3 questions, which the route validates before responding.
+5. The questions are rendered in `QuestionList`. Errors surface inline with a retry option.
 
-## Deploy on Vercel
+### API Reference
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**`POST /api/generate-questions`**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Request body:
+```json
+{ "jobTitle": "Customer Success Manager" }
+```
+
+Success response (`200`):
+```json
+{ "questions": ["Question 1", "Question 2", "Question 3"] }
+```
+
+Error response (`400` or `500`):
+```json
+{ "error": "..." }
+```
+
+| Status | Condition |
+| ------ | --------- |
+| `200`  | Questions generated successfully |
+| `400`  | `jobTitle` is missing, empty, over 100 characters, or contains injection patterns |
+| `500`  | Gemini API failure or unexpected response structure |
+
+---
+
+## Environment Variables
+
+| Variable         | Required | Description                              |
+| ---------------- | -------- | ---------------------------------------- |
+| `GEMINI_API_KEY` | Yes      | Google Gemini API key. Server-side only. |
+
+---
+
+## Security
+
+- `GEMINI_API_KEY` is accessed only in the API route — it never reaches the client bundle.
+- User input is validated for length and screened against a keyword blocklist before being interpolated into the AI prompt.
+- The prompt is structured to clearly separate instructions from user-supplied data.
+- The AI response is parsed and structurally validated before being returned to the client.
+- Questions are rendered as plain text — never as HTML — to prevent XSS from unexpected model output.
+
+---
+
+## Available Scripts
+
+| Script          | Description                        |
+| --------------- | ---------------------------------- |
+| `npm run dev`   | Start the development server       |
+| `npm run build` | Build for production               |
+| `npm run start` | Start the production server        |
+| `npm run lint`  | Run ESLint                         |

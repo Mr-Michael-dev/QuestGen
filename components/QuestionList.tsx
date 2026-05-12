@@ -1,7 +1,14 @@
 interface QuestionListProps {
+  /** Array of interview question strings returned by the API. */
   questions: string[];
 }
 
+/**
+ * Renders a numbered list of AI-generated interview questions.
+ *
+ * Questions are rendered as plain text content — never via `dangerouslySetInnerHTML`
+ * — to prevent second-order XSS if the model were to return markup or script content.
+ */
 export function QuestionList({ questions }: QuestionListProps) {
   return (
     <ol aria-label="Generated interview questions" className="flex flex-col gap-3">

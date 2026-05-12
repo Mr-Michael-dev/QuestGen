@@ -1,3 +1,9 @@
+/**
+ * Animated skeleton placeholder shown while interview questions are being generated.
+ *
+ * The structure intentionally mirrors QuestionList so the layout stays stable
+ * and doesn't shift when real content arrives.
+ */
 export function LoadingState() {
   return (
     <div aria-label="Loading questions" aria-busy="true" className="flex flex-col gap-3">

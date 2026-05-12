@@ -3,14 +3,27 @@
 import { useState } from "react";
 
 interface QuestionFormProps {
+  /** Called with the trimmed job title when the form passes validation. */
   onSubmit: (jobTitle: string) => void;
+  /** Disables the input and button while a request is in flight. */
   isLoading: boolean;
 }
 
+/**
+ * Controlled form for collecting a job title.
+ *
+ * Handles its own input state and client-side validation. On a valid
+ * submission it delegates to `onSubmit` and lets the parent manage
+ * the loading / result / error lifecycle.
+ */
 export function QuestionForm({ onSubmit, isLoading }: QuestionFormProps) {
   const [value, setValue] = useState<string>("");
   const [inputError, setInputError] = useState<string | null>(null);
 
+  /**
+   * Returns a user-facing error message if the input is invalid, otherwise null.
+   * Mirrors the server-side validation rules so feedback is instant.
+   */
   function validate(raw: string): string | null {
     const trimmed = raw.trim();
     if (trimmed.length === 0) return "Please enter a job title.";
@@ -32,6 +45,8 @@ export function QuestionForm({ onSubmit, isLoading }: QuestionFormProps) {
   const charCount = value.length;
 
   return (
+    // noValidate disables the browser's built-in constraint validation UI so our
+    // custom inline errors are the single source of feedback.
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <label
@@ -46,6 +61,8 @@ export function QuestionForm({ onSubmit, isLoading }: QuestionFormProps) {
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
+            // Clear the error as soon as the user starts correcting their input
+            // so they get instant feedback that the problem is resolved.
             if (inputError) setInputError(null);
           }}
           maxLength={100}
@@ -63,6 +80,7 @@ export function QuestionForm({ onSubmit, isLoading }: QuestionFormProps) {
               </p>
             )}
           </div>
+          {/* Turns amber at 90 chars to warn the user before they hit the 100-char limit. */}
           {charCount > 0 && (
             <span
               aria-hidden="true"

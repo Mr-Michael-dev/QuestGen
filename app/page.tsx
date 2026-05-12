@@ -5,11 +5,27 @@ import { QuestionForm } from "@/components/QuestionForm";
 import { QuestionList } from "@/components/QuestionList";
 import { LoadingState } from "@/components/LoadingState";
 
+/**
+ * Home page — the single entry point for the app.
+ *
+ * Owns all shared state (loading, questions, error) and passes callbacks
+ * down to QuestionForm. Leaf components (QuestionList, LoadingState) are
+ * purely presentational and receive data as props.
+ */
 export default function Home() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [questions, setQuestions] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Sends the job title to the API route and updates state with the
+   * returned questions or a user-facing error message.
+   *
+   * Resets both `questions` and `error` before each request so stale
+   * results from a previous submission are never shown alongside new ones.
+   *
+   * @param jobTitle - The trimmed, validated job title from QuestionForm
+   */
   async function handleGenerate(jobTitle: string): Promise<void> {
     setQuestions(null);
     setIsLoading(true);
@@ -54,7 +70,7 @@ export default function Home() {
             QuestGen
           </h1>
           <p className="text-base text-zinc-300">
-            Get 3 AI-crafted interview questions for any job title instantly. 
+            Get 3 AI-crafted interview questions for any job title instantly.
             No sign-up, no setup, just the results you need.
           </p>
           <p className="text-sm text-zinc-500">
@@ -64,6 +80,8 @@ export default function Home() {
 
         <QuestionForm onSubmit={handleGenerate} isLoading={isLoading} />
 
+        {/* aria-live="polite" announces updates to screen readers without interrupting
+            the user mid-interaction — appropriate since results appear after a request. */}
         <div aria-live="polite" className="flex flex-col gap-4">
           {error && (
             <p
